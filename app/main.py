@@ -164,6 +164,18 @@ def create_member(
     return member
 
 
+@app.get("/api/members/{member_id}", response_model=MemberResponse)
+def get_member(
+    member_id: int,
+    _: None = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    member = db.get(Member, member_id)
+    if member is None:
+        raise HTTPException(status_code=404, detail="Member not found.")
+    return member
+
+
 @app.put("/api/members/{member_id}", response_model=MemberResponse)
 def update_member(
     member_id: int,
