@@ -111,9 +111,7 @@ function openAddDialog() {
 
 async function openEditDialog(id) {
   try {
-    const data = await api(`/members?q=`);
-    const member = data.items.find(item => item.id === id);
-    if (!member) throw new Error("Member not found. Refresh and try again.");
+    const member = await api(`/members/${id}`);
     document.getElementById("member-id").value = member.id;
     document.getElementById("member-name").value = member.name;
     document.getElementById("member-phone").value = member.phone || "";
