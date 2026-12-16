@@ -1,6 +1,6 @@
 # Members Register
 
-A private, single-administrator member register built with HTML, CSS, JavaScript, FastAPI and PostgreSQL.
+A private, single-administrator member register built with HTML, CSS, JavaScript, FastAPI and PostgreSQL. The application runs directly on your computer or server; Docker is not required.
 
 ## Features
 
@@ -11,7 +11,6 @@ A private, single-administrator member register built with HTML, CSS, JavaScript
 - Dashboard showing total members and members who joined this month.
 - Responsive layout for desktop and mobile.
 - PostgreSQL persistence through SQLAlchemy.
-- Docker Compose setup for the application and PostgreSQL.
 - PostgreSQL backup script with configurable retention.
 
 ## Technology
@@ -20,33 +19,38 @@ A private, single-administrator member register built with HTML, CSS, JavaScript
 |---|---|
 | Frontend | HTML, CSS, JavaScript |
 | Backend | Python FastAPI |
-| Database | PostgreSQL 16 |
+| Database | PostgreSQL |
 | ORM | SQLAlchemy 2 |
 | API | REST |
-| Local deployment | Docker Compose |
 
-## Run locally with Docker
+## Requirements
 
-1. Install Docker Desktop.
-2. Copy `.env.example` to `.env`.
-3. Edit `.env`. Set a unique `ADMIN_PASSWORD`, a long random `SESSION_SECRET`, and a strong alphanumeric `POSTGRES_PASSWORD`.
-4. Start the application:
+- Python 3.12 or newer
+- PostgreSQL 15 or newer installed and running
+- Git (to clone the repository)
 
-```bash
-docker compose up --build -d
+## Setup on Windows (without Docker)
+
+### 1. Install PostgreSQL
+
+Install PostgreSQL directly on Windows using the official PostgreSQL installer: https://www.postgresql.org/download/windows/
+
+During installation, remember the PostgreSQL password you set for the `postgres` user. You can use pgAdmin to create the application database.
+
+Create a database named `membersregister`. You can do this in pgAdmin, or in the SQL tool:
+
+```sql
+CREATE DATABASE membersregister;
 ```
 
-5. Open [http://localhost:8000](http://localhost:8000).
+### 2. Clone the project
 
-PostgreSQL data is stored in the Docker volume named `postgres_data`, so it survives normal container restarts and application rebuilds.
+```powershell
+git clone https://github.com/Athrv-D/MembersRegister.git
+cd MembersRegister
+```
 
-## Run without Docker
-
-You need Python 3.12+ and PostgreSQL installed.
-
-1. Create a PostgreSQL database and user.
-2. Create and activate a virtual environment.
-3. Install dependencies:
+### 3. Create a Python virtual environment
 
 ```powershell
 python -m venv .venv
@@ -54,43 +58,55 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-4. Copy `.env.example` to `.env`. Set `DATABASE_URL`, `ADMIN_USERNAME`, `ADMIN_PASSWORD` and `SESSION_SECRET`.
-5. Start the server:
+If PowerShell blocks activation, you can run the environment's Python directly using `.venv\\Scripts\\python.exe`.
 
-```bash
-uvicorn app.main:app --reload
+### 4. Configure environment variables
+
+Copy the example file:
+
+```powershell
+Copy-Item .env.example .env
 ```
 
-Open [http://localhost:8000](http://localhost:8000).
+Open `.env` and set the values for your local PostgreSQL database and administrator login. For example:
 
-## Environment variables
+```env
+DATABASE_URL=postgresql+psycopg://postgres:YOUR_POSTGRES_PASSWORD@localhost:5432/membersregister
+ADMIN_USERNAME=admin
+ADMIN_PASSWORD=choose-a-strong-admin-password
+SESSION_SECRET=replace-with-a-long-random-secret
+APP_ENV=development
+```
 
-| Variable | Description |
-|---|---|
-| `DATABASE_URL` | PostgreSQL SQLAlchemy connection URL |
-| `POSTGRES_PASSWORD` | Password for the PostgreSQL container |
-| `ADMIN_USERNAME` | Administrator username |
-| `ADMIN_PASSWORD` | Administrator password; keep it out of Git |
-| `SESSION_SECRET` | Random secret used to sign session cookies |
-| `APP_ENV` | Set to `production` when deployed behind HTTPS |
+Replace the example passwords and secret with your own values. If your PostgreSQL password contains URL-reserved characters, URL-encode them in the connection string. Never commit your real `.env` file.
 
-Use strong, unique secrets. Never commit the real `.env` file.
+### 5. Start the application
+
+```powershell
+.venv\\Scripts\\python.exe -m uvicorn app.main:app --reload
+```
+
+Open http://127.0.0.1:8000 in your browser. Keep the terminal window running while using the application. Press Ctrl+C to stop the development server.
+
+The application creates its initial database tables automatically when it starts.
+
+## Running on another server
+
+Install Python and PostgreSQL directly on the server, configure the environment variables, install `requirements.txt`, and run the FastAPI application with a production ASGI server process. Put a reverse proxy with HTTPS in front of the application. Set `APP_ENV=production` so session cookies are marked Secure.
+
+Do not expose the PostgreSQL port publicly. Use a strong administrator password and session secret, and configure persistent database storage.
 
 ## Database backup
 
-Install PostgreSQL client tools so `pg_dump` is available, then set `DATABASE_URL` and run:
+The backup script requires PostgreSQL client tools (including `pg_dump`) to be installed and available on PATH.
+
+Set `DATABASE_URL`, then run from a shell:
 
 ```bash
 sh scripts/backup.sh
 ```
 
-Backups are written to `./backups` by default. Configure `BACKUP_DIR` and `RETENTION_DAYS` to change the destination and retention period. Store production backups outside the application server as well, and periodically test restoring one.
-
-For a Docker-based database, create a manual backup with:
-
-```bash
-docker compose exec -T db pg_dump -U members -d membersregister -Fc > members-register.dump
-```
+Backups are written to `./backups` by default. Configure `BACKUP_DIR` and `RETENTION_DAYS` to change the destination and retention period. Keep production backups in a separate location and periodically test restoring one.
 
 ## API endpoints
 
@@ -111,9 +127,8 @@ All member and dashboard endpoints require an authenticated administrator sessio
 
 ## Production notes
 
-- Deploy behind HTTPS and set `APP_ENV=production` so the session cookie is marked Secure.
-- Set secrets through the hosting provider's environment-variable settings.
-- Do not expose PostgreSQL's port publicly.
-- Use persistent database storage and off-server backups.
-- Restrict server access and keep the operating system, PostgreSQL and Python dependencies updated.
-- The application creates its initial tables on startup. Introduce Alembic migrations before making future production schema changes.
+- Deploy behind HTTPS and set `APP_ENV=production`.
+- Store secrets in the server's environment configuration, not in Git.
+- Keep PostgreSQL private and restrict server access.
+- Schedule regular database backups and test restores.
+- Introduce Alembic migrations before making future production schema changes.
